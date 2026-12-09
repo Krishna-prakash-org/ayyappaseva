@@ -72,8 +72,14 @@ export function EventsAndGallerySection({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {events.map((ev) => {
               const dt = new Date(ev.eventDate);
-              const dayNum = dt.toLocaleDateString("en-IN", { day: "2-digit" });
-              const monthShort = dt.toLocaleDateString("en-IN", { month: "short" });
+              const dayNum = dt.toLocaleDateString("en-IN", {
+                day: "2-digit",
+                timeZone: "Asia/Kolkata",
+              });
+              const monthShort = dt.toLocaleDateString("en-IN", {
+                month: "short",
+                timeZone: "Asia/Kolkata",
+              });
 
               return (
                 <div

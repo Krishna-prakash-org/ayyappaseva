@@ -19,6 +19,7 @@ export function formatDate(
     day: "2-digit",
     month: "short",
     year: "numeric",
+    timeZone: "Asia/Kolkata",
   }).format(d);
 }
 
