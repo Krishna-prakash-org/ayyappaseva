@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { FALLBACK_SUMMARY } from "./demoFallback";
 
 export interface FundraisingSummary {
   targetAmount: number;
@@ -23,7 +24,8 @@ export interface FundraisingSummary {
 }
 
 export async function getFundraisingSummary(): Promise<FundraisingSummary> {
-  const [targetSetting, demoSetting, verifiedDonations, verifiedExpenses] =
+  try {
+    const [targetSetting, demoSetting, verifiedDonations, verifiedExpenses] =
     await Promise.all([
       prisma.siteSetting.findUnique({ where: { key: "construction_target" } }),
       prisma.siteSetting.findUnique({ where: { key: "demo_mode" } }),
@@ -123,4 +125,11 @@ export async function getFundraisingSummary(): Promise<FundraisingSummary> {
     monthlyCollection,
     expenseByCategory,
   };
+  } catch (err) {
+    console.warn(
+      "[fundraising] Database unavailable — serving DEMO summary:",
+      err instanceof Error ? err.message : err
+    );
+    return FALLBACK_SUMMARY;
+  }
 }
