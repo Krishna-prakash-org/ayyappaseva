@@ -1,0 +1,297 @@
+// Prisma Schema for Ayyappa Swamy Temple, Esukathageli
+// Default provider: sqlite for zero-config local execution.
+// Production PostgreSQL / Supabase: change provider to "postgresql" and update DATABASE_URL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         String    @default("CONTENT_EDITOR") // SUPER_ADMIN | TREASURER | CONTENT_EDITOR
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  auditLogs    AuditLog[]
+}
+
+model TrustMember {
+  id            String   @id @default(cuid())
+  fullName      String
+  fullNameTe    String
+  designation   String
+  designationTe String
+  bio           String
+  bioTe         String
+  photoUrl      String?
+  phone         String?
+  email         String?
+  showContact   Boolean  @default(false)
+  displayOrder  Int      @default(0)
+  isDemo        Boolean  @default(true)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Donor {
+  id               String     @id @default(cuid())
+  name             String
+  mobile           String     @unique
+  email            String?
+  city             String?
+  totalContributed Int        @default(0)
+  donationCount    Int        @default(0)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  donations        Donation[]
+}
+
+model Donation {
+  id               String               @id @default(cuid())
+  referenceNumber  String               @unique
+  donorId          String?
+  donor            Donor?               @relation(fields: [donorId], references: [id])
+  donorName        String
+  mobile           String
+  email            String?
+  amount           Int                  // Stored in INR whole rupees
+  purpose          String               // GENERAL | CONSTRUCTION | ANNADANAM | POOJA_SPONSORSHIP | SPECIAL
+  message          String?
+  isAnonymous      Boolean              @default(false)
+  consentToPublish Boolean              @default(true)
+  paymentMethod    String               // UPI | NET_BANKING | CARD | BANK_TRANSFER | CASH_OFFLINE
+  status           String               @default("PENDING_VERIFICATION") // PENDING_VERIFICATION | VERIFIED | FAILED | REFUNDED | REJECTED
+  utrNumber        String?
+  verifiedAt       DateTime?
+  verifiedById     String?
+  isDemo           Boolean              @default(false)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  transactions     PaymentTransaction[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model PaymentTransaction {
+  id               String   @id @default(cuid())
+  donationId       String
+  donation         Donation @relation(fields: [donationId], references: [id], onDelete: Cascade)
+  gatewayProvider  String   // RAZORPAY | SANDBOX_GATEWAY | BANK_TRANSFER | ADMIN_MANUAL
+  gatewayOrderId   String?  @unique
+  gatewayPaymentId String?  @unique
+  gatewaySignature String?
+  webhookVerified  Boolean  @default(false)
+  rawPayload       String?
+  amount           Int
+  currency         String   @default("INR")
+  status           String   @default("CREATED") // CREATED | AUTHORIZED | CAPTURED | FAILED | REFUNDED | PENDING_MANUAL
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Expense {
+  id                 String   @id @default(cuid())
+  transactionCode    String   @unique
+  title              String
+  titleTe            String
+  category           String   // MATERIALS | LABOR | ARCHITECTURE | SANCTUM | ANNADANAM | UTILITIES | OTHER
+  amount             Int
+  vendorName         String?
+  description        String
+  descriptionTe      String
+  billUrl            String?
+  expenseDate        DateTime @default(now())
+  verificationStatus String   @default("VERIFIED") // PENDING | VERIFIED | REJECTED
+  verifiedById       String?
+  isDemo             Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([verificationStatus])
+  @@index([expenseDate])
+}
+
+model ConstructionMilestone {
+  id              String    @id @default(cuid())
+  title           String
+  titleTe         String
+  description     String
+  descriptionTe   String
+  stage           String    // COMPLETED | ONGOING | UPCOMING
+  progressPercent Int       @default(0)
+  targetAmount    Int       @default(0)
+  spentAmount     Int       @default(0)
+  targetDate      String?
+  completedDate   String?
+  photoUrl        String?
+  displayOrder    Int       @default(0)
+  isDemo          Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Event {
+  id            String   @id @default(cuid())
+  title         String
+  titleTe       String
+  eventDate     DateTime
+  timeLabel     String
+  timeLabelTe   String
+  description   String
+  descriptionTe String
+  category      String   @default("FESTIVAL") // ANNADANAM | POOJA | FESTIVAL | CONSTRUCTION
+  posterUrl     String?
+  photosJson    String?
+  contactInfo   String?
+  isTentative   Boolean  @default(true)
+  isRecurring   Boolean  @default(false)
+  isFeatured    Boolean  @default(false)
+  isDemo        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Pooja {
+  id              String   @id @default(cuid())
+  name            String
+  nameTe          String
+  scheduleLabel   String
+  scheduleLabelTe String
+  timing          String
+  timingTe        String
+  description     String
+  descriptionTe   String
+  sevaAmount      Int?
+  category        String   // DAILY | WEEKLY | SPECIAL | FESTIVAL
+  isTentative     Boolean  @default(true)
+  isActive        Boolean  @default(true)
+  displayOrder    Int      @default(0)
+  isDemo          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model IrumudiEnquiry {
+  id            String   @id @default(cuid())
+  devoteeName   String
+  mobile        String
+  email         String?
+  groupSize     Int      @default(1)
+  preferredDate String?
+  notes         String?
+  status        String   @default("NEW") // NEW | CONTACTED | CONFIRMED | ARCHIVED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model AnnadanamSponsorship {
+  id                 String   @id @default(cuid())
+  sponsorName        String
+  mobile             String
+  email              String?
+  preferredDate      String?
+  occasion           String?
+  amountPledged      Int?
+  guestCountEstimate Int?
+  notes              String?
+  status             String   @default("NEW") // NEW | CONTACTED | CONFIRMED | COMPLETED
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model GalleryItem {
+  id           String   @id @default(cuid())
+  title        String
+  titleTe      String
+  caption      String?
+  captionTe    String?
+  category     String   // CONSTRUCTION | TEMPLE | POOJAS | ANNADANAM | FESTIVALS | DEVOTEES
+  mediaType    String   @default("IMAGE") // IMAGE | VIDEO
+  mediaUrl     String
+  thumbnailUrl String?
+  isDemo       Boolean  @default(true)
+  isPublished  Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  devoteeName  String
+  rating       Int      @default(5)
+  reviewText   String
+  reviewTextTe String?
+  reviewDate   DateTime @default(now())
+  source       String   @default("WEBSITE") // WEBSITE | GOOGLE_MAPS_REFERENCE
+  isApproved   Boolean  @default(false)
+  isDemo       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model ContactEnquiry {
+  id          String   @id @default(cuid())
+  name        String
+  mobile      String
+  email       String?
+  subject     String
+  enquiryType String   @default("GENERAL") // GENERAL | SEVA | DONATION | VOLUNTEER
+  message     String
+  status      String   @default("NEW") // NEW | IN_PROGRESS | RESOLVED
+  adminNotes  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  titleTe   String
+  body      String
+  bodyTe    String
+  category  String   @default("ANNOUNCEMENT") // ANNOUNCEMENT | CONSTRUCTION | POOJA | FESTIVAL
+  linkUrl   String?
+  isActive  Boolean  @default(true)
+  priority  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SiteSetting {
+  key         String   @id
+  value       String
+  label       String
+  category    String   // GENERAL | BANK | FUNDRAISING | CONTENT | CONTACT
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+}
+
+model AuditLog {
+  id           String     @id @default(cuid())
+  actorId      String?
+  actor        AdminUser? @relation(fields: [actorId], references: [id])
+  actorEmail   String
+  action       String
+  entityType   String
+  entityId     String?
+  summary      String
+  previousData String?
+  newData      String?
+  ipAddress    String?
+  createdAt    DateTime   @default(now())
+
+  @@index([createdAt])
+  @@index([entityType])
+}
